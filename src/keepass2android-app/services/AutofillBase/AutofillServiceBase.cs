@@ -451,23 +451,27 @@ namespace keepass2android.services.AutofillBase
     public override void OnSaveRequest(SaveRequest request, SaveCallback callback)
     {
 
-      var structure = request.FillContexts?.LastOrDefault()?.Structure;
-      if (structure == null)
+      try
       {
+        var structure = request.FillContexts?.LastOrDefault()?.Structure;
+        if (structure == null)
+        {
+          callback.OnFailure("No autofill save context available.");
+          return;
+        }
+
+        var parser = new StructureParser(this, structure);
+        var query = parser.ParseForSave();
+        HandleSaveRequest(parser, query);
+      }
+      catch (Exception)
+      {
+        // Do not expose parser exceptions that might contain credential data.
+        callback.OnFailure("Unable to process autofill save request.");
         return;
       }
 
-      var parser = new StructureParser(this, structure);
-      var query = parser.ParseForSave();
-      try
-      {
-        HandleSaveRequest(parser, query);
-        callback.OnSuccess();
-      }
-      catch (Exception e)
-      {
-        callback.OnFailure(Util.GetErrorMessage(e));
-      }
+      callback.OnSuccess();
 
     }
 
